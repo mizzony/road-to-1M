@@ -4,7 +4,7 @@
 Needs these environment variables (set them as GitHub Actions secrets):
   GMAIL_USER          your Gmail address (the sender)
   GMAIL_APP_PASSWORD  a Gmail "App password" (not your normal password)
-  EMAIL_TO            where to send the report (can be the same address)
+  EMAIL_TO            where to send the report; several addresses separated by commas
 
   python scripts/send_email.py            # send
   python scripts/send_email.py --preview  # just write email_preview.html
@@ -147,7 +147,8 @@ def main():
         raise SystemExit(f"::error::Missing secret(s): {', '.join(missing)}. Add them in Settings > Secrets and variables > Actions.")
     user = os.environ["GMAIL_USER"].strip()
     pw = os.environ["GMAIL_APP_PASSWORD"].replace(" ", "").strip()
-    to = os.environ["EMAIL_TO"].strip()
+    to_list = [a.strip() for a in os.environ["EMAIL_TO"].replace(";", ",").split(",") if a.strip()]
+    to = ", ".join(to_list)
     html += ("<p style='font-family:Arial,sans-serif;font-size:14px'>📎 Open <b>dashboard.html</b> "
              "(attached) in your browser to see the full dashboard with your real numbers.</p>")
     # Plain-text version: short summary + the data, so Claude can read it from Gmail
@@ -167,7 +168,7 @@ def main():
     try:
         with smtplib.SMTP_SSL("smtp.gmail.com", 465) as s:
             s.login(user, pw)
-            s.sendmail(user, [to], msg.as_string())
+            s.sendmail(user, to_list, msg.as_string())
     except smtplib.SMTPAuthenticationError:
         raise SystemExit("::error::Gmail rejected the login. Check GMAIL_USER is your full Gmail address and "
                          "GMAIL_APP_PASSWORD is a 16-letter App password (not your normal password).")
