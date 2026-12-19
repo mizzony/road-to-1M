@@ -23,6 +23,9 @@ SITE = ROOT / "site"
 DEMO_PRICES = {"AAPL": 230, "MSFT": 420, "NVDA": 140, "VOO": 540, "VGE.AX": 80,
                "PTT.BK": 33, "CPALL.BK": 55, "GC=F": 2650}
 DEMO_FX = {"AUD": 1.0, "USD": 1.52, "THB": 0.045}
+# Cash rows in holdings.csv: ticker CASH, asset_class Cash, quantity = amount of cash
+# in that row's currency, cost_per_unit 1 (cash has no gain or loss).
+CASH = "CASH"
 
 
 # ---------- input ----------
@@ -69,7 +72,9 @@ def fetch_live(holdings):
     Holdings with an unknown ticker are skipped with a warning."""
     import yfinance as yf
 
-    tickers = sorted({h["ticker"] for h in holdings})
+    # Cash rows (ticker CASH) have no market price: 1 unit = 1 of their currency
+    has_cash = any(h["ticker"] == CASH for h in holdings)
+    tickers = sorted({h["ticker"] for h in holdings if h["ticker"] != CASH})
     currencies = sorted({h["currency"] for h in holdings if h["currency"] != "AUD"})
     fx_tickers = [f"{c}AUD=X" for c in currencies]
     snap_dates = [h["snapshot_date"] for h in holdings if h["snapshot_date"]]
@@ -111,6 +116,10 @@ def fetch_live(holdings):
         print(f"::warning::No prices for {', '.join(missing)} - skipped. Check these tickers on finance.yahoo.com")
     holdings[:] = [h for h in holdings if h["ticker"] not in missing]
     tickers = [t for t in tickers if t not in missing]
+    if has_cash:
+        close[CASH] = 1.0
+        tickers.append(CASH)
+    LAST_CLOSE = close
 
     # Work out quantity for snapshot rows (fractional shares, physical gold)
     for h in holdings:
@@ -177,6 +186,8 @@ def fetch_rating_changes(holdings, days):
 
 def fallback_sector(h):
     ac = h["asset_class"].lower()
+    if ac == "cash":
+        return "Cash", "Cash"
     if ac == "gold":
         return "Gold", "Gold"
     if ac == "etf":
@@ -485,7 +496,7 @@ def main():
         pick += [c["ticker"] for c in changes if any(k in c["firm"].lower() for k in key) and c["action"] in ("up", "down")]
         seen, items = set(), []
         for t in pick:
-            if t not in seen and t != "GC=F":
+            if t not in seen and t not in ("GC=F", CASH):
                 seen.add(t); items.append((t, merged[t]["name"]))
         news = fetch_news(items[:10])
 

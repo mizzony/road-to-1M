@@ -441,7 +441,7 @@ footer { font-size: .8rem; color: var(--muted); display: grid; gap: 4px; }
     : '<li><span class="note">No news for your holdings this week.</span></li>';
 
   // By type
-  const base = { "US share": "--teal", "Gold": "--gold", "Thai share": "--ink", "ETF": "--muted", "AU share": "--up" };
+  const base = { "US share": "--teal", "Gold": "--gold", "Thai share": "--ink", "ETF": "--muted", "AU share": "--up", "Cash": "--gold-soft" };
   const seen = {};
   const palette = d.allocation.map((a) => {
     const b = a.asset_class.replace(/ \(.*\)$/, ""), v = base[b] || "--muted", n = (seen[b] = (seen[b] || 0) + 1);

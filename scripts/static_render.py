@@ -138,7 +138,7 @@ def render(page, d):
         items = '<li><span class="note" style="grid-column:1/-1">No rating changes for your US shares this week.</span></li>'
     page = fill(page, "changes", items)
 
-    base = {"US share": "--teal", "Gold": "--gold", "Thai share": "--ink", "ETF": "--muted", "AU share": "--up"}
+    base = {"US share": "--teal", "Gold": "--gold", "Thai share": "--ink", "ETF": "--muted", "AU share": "--up", "Cash": "--gold-soft"}
     seen, pal = {}, []
     for a in d["allocation"]:
         b = a["asset_class"].split(" (")[0]; v = base.get(b, "--muted"); seen[b] = seen.get(b, 0) + 1
